@@ -1,6 +1,13 @@
 import { router } from 'expo-router'
-import { useRef, useState } from 'react'
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native'
+import { useEffect, useRef, useState } from 'react'
+import {
+  Alert,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native'
 import {
   AppButton,
   Avatar,
@@ -13,15 +20,90 @@ import { useApp } from '../../state/AppContext'
 import { ReceivedRideInvites } from '../../components/ReceivedRideInvites'
 import { colors, money, shortDate } from '../../theme'
 import { authErrorMessage } from '../../services/authService'
+import { verificationLabel } from '../../services/profileService'
 import {
-  verificationLabel,
-} from '../../services/profileService'
+  sendExistingUserOtp,
+  verifyExistingUserOtp,
+} from '../../services/emailVerificationService'
 
 export default function MyPage() {
-  const { data, user, logout, mode, profile } = useApp()
+  const { data, user, logout, mode, profile, retryProfile } = useApp()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const submitting = useRef(false)
+  const [otp, setOtp] = useState('')
+  const [otpSent, setOtpSent] = useState(false)
+  const [otpBusy, setOtpBusy] = useState(false)
+  const [otpError, setOtpError] = useState('')
+  const [otpNotice, setOtpNotice] = useState('')
+  const [cooldown, setCooldown] = useState(0)
+  const otpSubmitting = useRef(false)
+
+  const emailVerified =
+    profile?.email_verified === true &&
+    profile?.verification_status === 'VERIFIED' &&
+    !profile?.demo_verification
+
+  useEffect(() => {
+    if (cooldown <= 0) return
+
+    const timer = setTimeout(() => {
+      setCooldown((previous) => previous - 1)
+    }, 1000)
+
+    return () => clearTimeout(timer)
+  }, [cooldown])
+
+  const sendEmailCode = async () => {
+    if (otpSubmitting.current || cooldown > 0) return
+
+    otpSubmitting.current = true
+    setOtpBusy(true)
+    setOtpError('')
+    setOtpNotice('')
+
+    try {
+      await sendExistingUserOtp()
+      setOtpSent(true)
+      setOtp('')
+      setCooldown(60)
+      setOtpNotice('이메일로 인증번호를 발송했습니다.')
+    } catch (cause) {
+      setOtpError(authErrorMessage(cause))
+    } finally {
+      otpSubmitting.current = false
+      setOtpBusy(false)
+    }
+  }
+
+  const verifyEmailCode = async () => {
+    if (otpSubmitting.current) return
+
+    if (!/^\d{6}$/.test(otp)) {
+      setOtpError('6자리 인증번호를 입력해 주세요.')
+      return
+    }
+
+    otpSubmitting.current = true
+    setOtpBusy(true)
+    setOtpError('')
+    setOtpNotice('')
+
+    try {
+      await verifyExistingUserOtp(otp)
+
+      setOtp('')
+      setOtpSent(false)
+      setOtpNotice('이메일 인증이 완료되었습니다.')
+
+      retryProfile()
+    } catch (cause) {
+      setOtpError(authErrorMessage(cause))
+    } finally {
+      otpSubmitting.current = false
+      setOtpBusy(false)
+    }
+  }
   const settlements = data.settlements.filter(
     (item) => item.userId === user?.id,
   )
@@ -63,6 +145,79 @@ export default function MyPage() {
       {profile && profile.account_status !== 'ACTIVE' ? (
         <ErrorNotice message="이용이 제한된 계정입니다. 관리자에게 문의해 주세요." />
       ) : null}
+      {mode === 'supabase' &&
+        profile &&
+        profile.account_status === 'ACTIVE' &&
+        profile.verification_status !== 'REJECTED' && (
+          <Card style={{ gap: 12 }}>
+            <View style={styles.verificationHeader}>
+              <Text style={styles.verificationTitle}>이메일 인증</Text>
+
+              <Text
+                style={{
+                  color: emailVerified ? colors.green : '#B45309',
+                  fontWeight: '700',
+                  fontSize: 12,
+                }}
+              >
+                {emailVerified ? '✓ 인증 완료' : '인증 미완료'}
+              </Text>
+            </View>
+
+            {emailVerified ? (
+              <Text style={styles.verificationSuccess}>
+                이메일 인증이 완료된 계정입니다.
+              </Text>
+            ) : (
+              <>
+                <Text style={styles.email}>
+                  안전한 서비스 이용을 위해 이메일 인증을 완료해 주세요.
+                </Text>
+
+                <AppButton
+                  label={
+                    cooldown > 0
+                      ? `재발송까지 ${cooldown}초`
+                      : otpSent
+                        ? '인증번호 재발송'
+                        : '이메일 인증하기'
+                  }
+                  onPress={sendEmailCode}
+                  disabled={otpBusy || cooldown > 0 || busy}
+                />
+
+                {otpSent && (
+                  <View style={styles.otpRow}>
+                    <TextInput
+                      value={otp}
+                      onChangeText={(value) =>
+                        setOtp(value.replace(/\D/g, '').slice(0, 6))
+                      }
+                      placeholder="6자리 인증번호"
+                      placeholderTextColor={colors.muted}
+                      keyboardType="number-pad"
+                      maxLength={6}
+                      editable={!otpBusy}
+                      style={styles.otpInput}
+                    />
+
+                    <AppButton
+                      label="인증하기"
+                      onPress={verifyEmailCode}
+                      disabled={otpBusy || otp.length !== 6 || busy}
+                    />
+                  </View>
+                )}
+              </>
+            )}
+
+            {otpNotice ? (
+              <Text style={styles.verificationSuccess}>{otpNotice}</Text>
+            ) : null}
+
+            {otpError ? <ErrorNotice message={otpError} /> : null}
+          </Card>
+        )}
       <View style={styles.stats}>
         <Card style={styles.statCard}>
           <Text style={styles.statLabel}>누적 이용</Text>
@@ -119,10 +274,16 @@ export default function MyPage() {
           ))
         )}
       </Card>
-      {mode === 'supabase' && user ? <ReceivedRideInvites key={user.id} userId={user.id} /> : null}
+      {mode === 'supabase' && user ? (
+        <ReceivedRideInvites key={user.id} userId={user.id} />
+      ) : null}
       <Header title="설정" />
       <Card style={{ paddingVertical: 5 }}>
-        <Pressable accessibilityRole="button" onPress={() => router.push('/settings')} style={styles.menu}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/settings')}
+          style={styles.menu}
+        >
           <Text style={styles.menuText}>회원 설정 · 개인정보 수정</Text>
           <Text style={styles.chevron}>›</Text>
         </Pressable>
@@ -160,6 +321,41 @@ export default function MyPage() {
 }
 
 const styles = StyleSheet.create({
+  verificationHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+
+  verificationTitle: {
+    color: colors.ink,
+    fontSize: 15,
+    fontWeight: '800',
+  },
+
+  verificationSuccess: {
+    color: colors.green,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+
+  otpRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+
+  otpInput: {
+    flex: 1,
+    minWidth: 0,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    color: colors.ink,
+    fontSize: 14,
+  },
   profile: { flexDirection: 'row', alignItems: 'center', gap: 15 },
   name: { color: colors.ink, fontSize: 20, fontWeight: '800' },
   email: { color: colors.muted, fontSize: 12, marginTop: 4 },
