@@ -3,13 +3,16 @@ import test from 'node:test';
 import { authErrorMessage, loadOrRepairProfile, validateLogin, validateSignup } from '../src/services/authService.ts';
 
 test('signup validates email, nickname, password and confirmation without changing passwords', () => {
-  assert.doesNotThrow(() => validateSignup(' 새 사용자 ', ' user@example.com ', ' secret ', ' secret '));
+  assert.doesNotThrow(() => validateSignup(' 새 사용자 ', ' user@example.com ', ' Secret1! ', ' Secret1! '));
   for (const args of [
-    ['이름', 'invalid', '123456', '123456'],
-    [' ', 'a@example.com', '123456', '123456'],
-    ['가'.repeat(41), 'a@example.com', '123456', '123456'],
-    ['이름', 'a@example.com', '12345', '12345'],
-    ['이름', 'a@example.com', '123456', '123456 '],
+    ['이름', 'invalid', 'Secret1!', 'Secret1!'],
+    [' ', 'a@example.com', 'Secret1!', 'Secret1!'],
+    ['가'.repeat(41), 'a@example.com', 'Secret1!', 'Secret1!'],
+    ['이름', 'a@example.com', 'short1!', 'short1!'],
+    ['이름', 'a@example.com', 'password!', 'password!'],
+    ['이름', 'a@example.com', 'Password1', 'Password1'],
+    ['이름', 'a@example.com', 'Password!', 'Password!'],
+    ['이름', 'a@example.com', 'Secret1!', 'Secret1! '],
   ]) assert.throws(() => validateSignup(...args));
   assert.throws(() => validateLogin('a@example.com', ''));
   // Existing accounts can have passwords shorter than the signup minimum.

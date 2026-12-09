@@ -11,7 +11,7 @@ export function validateLogin(email: string, password: string) {
 export function validateSignup(nickname: string, email: string, password: string, confirmation: string) {
   validateLogin(email, password);
   if (!nickname.trim() || Array.from(nickname.trim()).length > 40) throw new Error('닉네임은 1~40자로 입력해 주세요.');
-  if (password.length < 6) throw new Error('비밀번호는 6자 이상 입력해 주세요.');
+  if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password) || !/[^A-Za-z0-9]/.test(password)) throw new Error('비밀번호는 8자 이상이며 영문, 숫자, 특수문자를 모두 포함해야 합니다.');
   if (password !== confirmation) throw new Error('비밀번호와 비밀번호 확인이 일치하지 않습니다.');
 }
 

@@ -11,7 +11,7 @@ import { ROOM_CAPACITY } from '../services/roomPolicy';
 import type { AppData, CreditLedgerRecord, CreditReservationRecord, Profile, Room, RoomMemberRecord, RoomRecord, Settlement, SettlementItemRecord, SettlementRecord, User } from '../types';
 
 type NewRoom = Pick<Room, 'departure' | 'destination' | 'departureAt' | 'estimatedFare' |
-  'departureCoordinates' | 'destinationCoordinates'>;
+  'departureCoordinates' | 'destinationCoordinates'> & { genderRestriction?: 'NONE' | 'FEMALE' | 'MALE' };
 type AppContextValue = {
   data: AppData;
   user: User | undefined;
@@ -32,7 +32,7 @@ type AppContextValue = {
   refreshCredits: () => Promise<void>;
   refreshSettlements: () => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
-  register: (nickname: string, email: string, password: string) => Promise<boolean>;
+  register: (nickname: string, email: string, password: string, gender?: string) => Promise<boolean>;
   logout: () => Promise<void>;
   createRoom: (input: NewRoom) => Promise<string>;
   joinRoom: (id: string) => Promise<void>;
@@ -262,11 +262,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const nextUser = mockService.login(data.users, email, password);
     setData((previous) => ({ ...previous, currentUserId: nextUser.id }));
   };
-  const register = async (nickname: string, email: string, password: string): Promise<boolean> => {
+  const register = async (nickname: string, email: string, password: string, gender = 'UNSPECIFIED'): Promise<boolean> => {
     validateSignup(nickname, email, password, password);
     if (supabase) {
       const { data: result, error } = await supabase.auth.signUp({
-        email: email.trim(), password, options: { data: { nickname: nickname.trim() } },
+        email: email.trim(), password, options: { data: { nickname: nickname.trim(), gender } },
       });
       if (error) throw error;
       if (result.user?.identities?.length === 0) throw new Error('이미 가입된 이메일일 수 있습니다. 로그인하거나 확인 메일을 확인해 주세요.');
@@ -325,10 +325,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (supabase) {
       const { departureCoordinates, destinationCoordinates } = input;
       const hasCoordinates = Boolean(departureCoordinates || destinationCoordinates);
-      const created = await mutate<{ room_id: string }>(hasCoordinates ? 'create_room_with_coordinates' : 'create_room', {
+      const rpcName = input.genderRestriction && input.genderRestriction !== 'NONE'
+        ? 'create_room_with_gender' : hasCoordinates ? 'create_room_with_coordinates' : 'create_room';
+      const created = await mutate<{ room_id: string }>(rpcName, {
         p_departure_text: input.departure.trim(), p_destination_text: input.destination.trim(),
         p_departure_at: input.departureAt, p_max_members: ROOM_CAPACITY,
         p_estimated_fare: input.estimatedFare,
+        ...(rpcName === 'create_room_with_gender' ? { p_gender_restriction: input.genderRestriction,
+          p_departure_lat: departureCoordinates?.latitude ?? null, p_departure_lng: departureCoordinates?.longitude ?? null,
+          p_destination_lat: destinationCoordinates?.latitude ?? null, p_destination_lng: destinationCoordinates?.longitude ?? null } : {}),
         ...(hasCoordinates ? {
           p_departure_lat: departureCoordinates?.latitude ?? null,
           p_departure_lng: departureCoordinates?.longitude ?? null,

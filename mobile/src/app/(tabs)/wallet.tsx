@@ -95,6 +95,7 @@ export default function Wallet() {
           <Text style={styles.balanceHelp}>
             TEST 크레딧은 개발용 seed로만 지급합니다. 실제 충전·환급은 없습니다.
           </Text>
+          <Text style={styles.balanceHelp}>포인트 환급은 방 취소 또는 정산 결과에 따른 미사용 예치 잔액을 원장으로 반환하는 기준이며 현금 환급은 지원하지 않습니다.</Text>
         </Card>
         <MonthlyRideSummary settlements={data.settlements} userId={user?.id} />
         {message ? (
@@ -161,6 +162,7 @@ export default function Wallet() {
         <Text style={styles.balanceHelp}>
           참여할 때 예치하고 남은 금액은 돌려받아요.
         </Text>
+        <Text style={styles.balanceHelp}>환급 기준: 방 취소 또는 정산 후 미사용 예치 포인트를 돌려드리며 현금 환급은 제공하지 않습니다.</Text>
         <AppButton
           label="＋ 포인트 충전하기"
           onPress={() => setShowCharge(!showCharge)}
