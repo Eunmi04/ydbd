@@ -8,7 +8,7 @@ import { colors } from '../theme';
 
 export default function Settings() {
   const { user, profile, updateProfile, mode } = useApp();
-  return <Page back eyebrow="ACCOUNT SETTINGS" title="회원 설정" subtitle="함께 타는 사람들에게 보여줄 내 정보를 관리해요.">
+  return <Page back eyebrow="계정" title="회원 설정" subtitle="프로필 정보와 동승 초대 설정을 관리해요.">
     <Card><Text style={styles.heading}>계정 정보</Text>
       <InfoRow label="이메일" value={user?.email ?? ''} />
       <InfoRow label="인증 상태" value={mode === 'mock' ? '로컬 시연 계정' : verificationLabel(profile)} />

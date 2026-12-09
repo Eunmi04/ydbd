@@ -103,6 +103,15 @@ export default function SettlementScreen() {
   )
 
   const isHost = room.hostId === user?.id
+  const settlementStatusLabel = !record || record.status === 'DRAFT'
+    ? '요금 입력 대기'
+    : record.status === 'CONFIRMING'
+      ? '동승자 확인 중'
+      : record.status === 'DISPUTED'
+        ? '이의 제기'
+        : record.status === 'COMPLETED'
+          ? '정산 완료'
+          : '취소됨'
 
   const perform = async (action: () => Promise<void>) => {
     if (busy) return
@@ -187,9 +196,9 @@ export default function SettlementScreen() {
     return (
       <Page
         back
-        eyebrow="SETTLEMENT"
-        title="테스트 크레딧 정산"
-        subtitle="방장이 요금을 제출하고 참여자 모두 확인해야 차감됩니다."
+        eyebrow="요금 확인"
+        title="TEST 크레딧 정산"
+        subtitle="방장은 실제 요금과 증빙을 입력하고, 동승자는 요금과 탑승 정보를 확인해요."
       >
         <Card style={styles.routeCard}>
           <Text style={styles.route}>
@@ -197,8 +206,7 @@ export default function SettlementScreen() {
           </Text>
 
           <Text style={styles.routeMeta}>
-            현재 상태: {record?.status ?? '요금 입력 대기'} · 탑승 확인{' '}
-            {riders.length}명
+            탑승 확인 {riders.length}명 · {settlementStatusLabel}
           </Text>
         </Card>
 
@@ -222,11 +230,11 @@ export default function SettlementScreen() {
               onChangeText={setFare}
               placeholder="예: 12000"
               keyboardType="number-pad"
-              hint="방장이 기사님께 직접 지불한 요금입니다. 앱에서는 TEST 크레딧만 계산합니다."
+              hint="기사님께 직접 낸 총액을 입력해 주세요. 앱에는 TEST 크레딧 분담 내역만 남아요."
             />
 
             <TextField
-              label="샘플·가림 처리된 증빙 설명"
+              label="증빙 설명 (개인정보 가림 처리)"
               value={evidence}
               onChangeText={setEvidence}
               placeholder="예: 개인정보 가린 영수증"
@@ -291,7 +299,7 @@ export default function SettlementScreen() {
             />
 
             <Text style={styles.note}>
-              내 확인 상태: {myItem.confirmation_status}
+              내 확인 상태: {myItem.confirmation_status === 'CONFIRMED' ? '확인 완료' : myItem.confirmation_status === 'DISPUTED' ? '이의 제기' : myItem.confirmation_status === 'INVALIDATED' ? '다시 확인 필요' : '확인 대기'}
             </Text>
           </Card>
         ) : null}
@@ -350,12 +358,12 @@ export default function SettlementScreen() {
         ) : null}
 
         {!record && !isHost ? (
-          <Text style={styles.note}>방장의 요금 입력을 기다리는 중입니다.</Text>
+          <Text style={styles.note}>방장이 요금을 입력하면 여기서 확인할 수 있어요.</Text>
         ) : null}
 
         {error ? <ErrorNotice message={error} /> : null}
 
-        <Text style={styles.note}>실제 결제·송금은 일어나지 않습니다.</Text>
+        <Text style={styles.note}>앱에서 실제 돈을 결제하거나 주고받지 않아요.</Text>
       </Page>
     )
   }
@@ -363,9 +371,9 @@ export default function SettlementScreen() {
   return (
     <Page
       back
-      eyebrow="SETTLEMENT"
-      title="이제 정산해 볼까요?"
-      subtitle="실제 택시 요금을 입력하면 자동으로 나눠요."
+      eyebrow="요금 정산"
+      title="실제 요금을 입력해 주세요"
+      subtitle="입력한 요금을 탑승 인원에 따라 나눠요."
       footer={
         <AppButton
           label="정산 완료"
@@ -413,13 +421,13 @@ export default function SettlementScreen() {
 
         <InfoRow label="탑승 인원" value={`${riders.length}명`} />
 
-        <InfoRow label="1인 부담 금액" value={`${money(share)}P`} />
+        <InfoRow label="1인 분담액" value={`${money(share)}P`} />
 
         <InfoRow label="예치 포인트" value={`${money(deposit)}P`} />
 
         <View style={styles.divider} />
 
-        <InfoRow label="환불 예정 포인트" value={`${money(refund)}P`} strong />
+        <InfoRow label="반환 예정 포인트" value={`${money(refund)}P`} strong />
       </Card>
 
       {share > deposit ? (
@@ -429,7 +437,7 @@ export default function SettlementScreen() {
       {error ? <ErrorNotice message={error} /> : null}
 
       <Text style={styles.note}>
-        포인트 정산은 시연용 mock 데이터로 처리됩니다.
+        시연용 포인트로 분담액을 계산해요. 실제 돈은 주고받지 않아요.
       </Text>
     </Page>
   )

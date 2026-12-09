@@ -124,9 +124,9 @@ export default function MyPage() {
   }
   return (
     <Page
-      eyebrow="MY PAGE"
+      eyebrow="내 정보"
       title="마이페이지"
-      subtitle="함께한 이동을 한눈에 확인해요."
+      subtitle="이용한 방과 정산 기록을 확인할 수 있어요."
     >
       {user ? (
         <Card style={styles.profile}>
@@ -227,7 +227,7 @@ export default function MyPage() {
           </Text>
         </Card>
         <Card style={styles.statCard}>
-          <Text style={styles.statLabel}>절약한 이동</Text>
+          <Text style={styles.statLabel}>정산 완료</Text>
           <Text style={styles.statNumber}>
             {settlements.length}
             <Text style={styles.statUnit}> 번</Text>
@@ -258,7 +258,7 @@ export default function MyPage() {
             >
               <View style={{ flex: 1 }}>
                 <Text style={styles.historyTitle}>
-                  함께 탄 택시 · 정산 완료
+                  택시 동승 · 정산 완료
                 </Text>
                 <Text style={styles.historyDate}>
                   {shortDate(item.createdAt)} · {item.riderCount}명 탑승
@@ -289,7 +289,7 @@ export default function MyPage() {
         </Pressable>
         <Pressable
           onPress={() =>
-            Alert.alert('알림 설정', '시연용 앱에서 알림 기능을 준비 중입니다.')
+            Alert.alert('알림 설정', '현재 알림 기능은 사용할 수 없어요.')
           }
           style={({ pressed }) => [styles.menu, pressed && { opacity: 0.6 }]}
         >
@@ -300,7 +300,7 @@ export default function MyPage() {
           onPress={() =>
             Alert.alert(
               '서비스 안내',
-              '같은 방향이면, 같이 타요. 동승과 정산을 간편하게 돕는 서비스입니다.',
+              '택시 동승 방을 찾고 만들고, 탑승 뒤 분담 내역을 기록하는 서비스예요. 실제 택시비는 기사님께 직접 결제해요.',
             )
           }
           style={({ pressed }) => [styles.menu, pressed && { opacity: 0.6 }]}

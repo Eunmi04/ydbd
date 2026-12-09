@@ -72,7 +72,7 @@ export default function RoomDetail() {
                 ? <AppButton label="정산 결과 보기" onPress={() => router.push({ pathname: '/result/[id]', params: { id: settlement.id } })} />
                 : <AppButton label="현재 참여할 수 없는 방이에요" onPress={() => {}} disabled />
     : room.status === 'settled' ? <AppButton label="홈으로 돌아가기" onPress={() => router.replace('/(tabs)')} /> : !member ? <AppButton label={`참여하고 ${money(deposit)}P 예치하기`} onPress={join} disabled={room.status !== 'recruiting'} /> : room.status === 'recruiting' ? <><AppButton label="참여 완료 · 포인트 예치됨" onPress={() => {}} disabled />{isHost ? <AppButton label="방 확정하기" onPress={confirm} variant="orange" /> : null}</> : <AppButton label="탑승 확인하기" onPress={() => router.push({ pathname: '/ride/[id]/boarding', params: { id: room.id } })} />;
-  return <Page wide back eyebrow="RIDE TOGETHER" title={`${room.departure} → ${room.destination}`} subtitle={`${shortDate(room.departureAt)} 출발 · ${room.status === 'recruiting' ? '동승자 모집 중' : room.status === 'confirmed' ? '출발 확정' : room.status === 'settled' ? '정산 완료' : '진행 중'}`}>
+  return <Page wide back eyebrow="동승 방" title={`${room.departure} → ${room.destination}`} subtitle={`${shortDate(room.departureAt)} 출발 · ${room.status === 'recruiting' ? '동승자 모집 중' : room.status === 'confirmed' ? '출발 확정' : room.status === 'settled' ? '정산 완료' : '진행 중'}`}>
     {syncError ? <ErrorNotice message={syncError} /> : null}
     <View style={{ flexDirection: desktop ? 'row' : 'column', gap: 28, alignItems: 'stretch' }}>
     <View style={{ flex: desktop ? 1 : undefined, gap: 18 }}>

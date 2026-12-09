@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
-import { AppButton, Card, EmptyState, ErrorNotice, Header, Page, RoomCard } from '../../components/ui';
+import { AppButton, Card, EmptyState, ErrorNotice, Header, Page, Reveal, RoomCard } from '../../components/ui';
 import { TaxiDoodle } from '../../components/TaxiDoodle';
 import { useServiceSync } from '../../hooks/useServiceSync';
 import { useRideQuery } from '../../hooks/useRideQuery';
@@ -19,76 +19,93 @@ export default function Home() {
   const [destination, setDestination] = useState('');
   const joined = data.rooms.find(room => room.status !== 'settled' && room.dbStatus !== 'CANCELLED' && room.members.some(member => member.userId === user?.id));
   const rooms = data.rooms.filter(room => room.status === 'recruiting').slice(0, 3);
-  const latest = data.settlements.filter(item => item.userId === user?.id).slice(0, 2);
   const search = () => router.push({ pathname: '/(tabs)/rooms', params: { q: `${departure.trim()} ${destination.trim()}`.trim() } });
   return <Page wide hideHeading title="같은 방향이면, 같이 타요">
-    <View style={[styles.hero, desktop && styles.heroDesktop]}>
-      <View style={[styles.heroCopy, desktop && { flex: 1 }]}>
-        <Text style={styles.welcome}>{user?.nickname ?? '친구'}님, 오늘은 어디로 가세요?</Text>
-        <Text style={[styles.heroTitle, desktop && styles.heroTitleDesktop]}>같은 방향이면,{"\n"}같이 타요<Text style={styles.dot}>.</Text></Text>
-        <Text style={styles.heroDescription}>같은 길로 가는 사람을 찾아{"\n"}택시를 함께 타고, 요금은 나눠요.</Text>
-        <View style={styles.heroActions}><View style={{ flex: 1 }}><AppButton label="동승 찾기" onPress={() => router.push('/(tabs)/rooms')} /></View><View style={{ flex: 1 }}><AppButton label="방 만들기" variant="ghost" onPress={() => router.push('/room/new')} /></View></View>
+    <Reveal style={styles.intro}>
+      <View style={[styles.hero, desktop && styles.heroDesktop]}>
+        <View style={[styles.heroCopy, desktop && { flex: 1 }]}>
+          <Text style={styles.welcome}>{user?.nickname ? `반가워요, ${user.nickname}님` : '택시 동승 찾기'}</Text>
+          <Text style={[styles.heroTitle, desktop && styles.heroTitleDesktop]}>어디서 타고,{"\n"}어디까지 가세요<Text style={styles.dot}>?</Text></Text>
+          <Text style={styles.heroDescription}>출발지와 목적지를 입력해 같이 탈 방을 찾아보세요.</Text>
+        </View>
+        <Reveal delay={85} style={[styles.heroArt, desktop && { flex: 1.1, width: 'auto' }]}>
+          <View style={styles.routeCaption}>
+            <Text style={[styles.routeEndpoint, { color: colors.routeStart }]}>출발지</Text>
+            <View style={styles.routeTrail}><View style={[styles.routeDot, { backgroundColor: colors.routeStart }]} /><View style={[styles.routeDot, { backgroundColor: colors.green }]} /><View style={[styles.routeDot, { backgroundColor: colors.routeEnd }]} /></View>
+            <Text style={[styles.routeEndpoint, { color: colors.routeEnd }]}>도착지</Text>
+          </View>
+          <TaxiDoodle compact variant="carpool" style={styles.heroMascot} />
+        </Reveal>
       </View>
-      <View style={[styles.heroArt, desktop && { flex: 1.1, width: 'auto' }]}><TaxiDoodle /></View>
-    </View>
-    <Card style={[styles.search, desktop && styles.searchDesktop, desktop && Boolean(recent.data?.length) && styles.searchWithRoutes]}>
-      <View style={styles.searchField}>
-        <Text style={styles.searchLabel}>◎  출발지</Text>
-        <TextInput accessibilityLabel="찾을 출발지" value={departure} onChangeText={setDeparture} placeholder="어디에서 출발하나요?" placeholderTextColor="#989A94" style={styles.searchInput} />
-        {recent.data?.length ? <View style={styles.recent}>
-          <Text style={styles.searchLabel}>최근 이용 경로</Text>
-          {recent.data.map((route) => <View key={route.room_id} style={styles.recentRow}>
-            <Pressable accessibilityRole="button" style={styles.recentRoute} onPress={() =>
-              router.push({ pathname: '/room/new', params: { sourceRoom: route.room_id } })}>
-              <Text style={styles.smallTitle}>{route.departure} → {route.destination}</Text>
-              <Text style={styles.helper}>{shortDate(route.boarded_at)}</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel={`${route.departure}에서 ${route.destination}까지 모집 중인 방 찾기`}
-              style={styles.recentSearch} onPress={() =>
-                router.push({ pathname: '/(tabs)/rooms', params: { from: route.departure, to: route.destination } })}>
-              <Text style={styles.recentSearchText}>방 찾기</Text>
-            </Pressable>
-          </View>)}
-        </View> : null}
-      </View>
-      <View style={styles.searchField}><Text style={styles.searchLabel}>♧  도착지</Text><TextInput accessibilityLabel="찾을 도착지" value={destination} onChangeText={setDestination} placeholder="어디로 가시나요?" placeholderTextColor="#989A94" style={styles.searchInput} /></View>
-      <View style={styles.capacity}><Text style={styles.searchLabel}>☺  함께 타는 인원</Text><Text style={styles.searchHint}>최대 4명 · 2명부터 출발</Text></View>
-      <AppButton label="같이 탈 방 찾기  ↗" onPress={search} />
-    </Card>
-    {recent.error ? <View style={styles.recentRetry}>
-      <Text style={styles.helper}>{recent.error}</Text>
-      <AppButton label="최근 경로 다시 불러오기" variant="ghost" onPress={recent.reload} />
-    </View> : null}
-    <View style={styles.section}><Header title="지금 모집 중인 방" action="더보기" onAction={() => router.push('/(tabs)/rooms')} />
+      <Card style={[styles.search, desktop && styles.searchDesktop]}>
+        <View style={styles.searchField}>
+          <View style={styles.fieldLabelRow}><View style={[styles.routePin, styles.routePinStart]} /><Text style={styles.searchLabel}>출발지</Text></View>
+          <TextInput accessibilityLabel="찾을 출발지" value={departure} onChangeText={setDeparture} placeholder="어디에서 출발하나요?" placeholderTextColor="#989A94" style={styles.searchInput} />
+        </View>
+        {desktop ? <View style={styles.searchDividerVertical} /> : <View style={styles.searchDividerHorizontal} />}
+        <View style={styles.searchField}><View style={styles.fieldLabelRow}><View style={[styles.routePin, styles.routePinEnd]} /><Text style={styles.searchLabel}>목적지</Text></View><TextInput accessibilityLabel="찾을 도착지" value={destination} onChangeText={setDestination} placeholder="어디로 가시나요?" placeholderTextColor="#989A94" style={styles.searchInput} /></View>
+        <View style={styles.capacity}><Text style={styles.searchLabel}>동승 인원</Text><Text style={styles.searchHint}>방장 포함 최대 4명</Text></View>
+        <AppButton label="방 찾기" onPress={search} />
+      </Card>
+      {recent.data?.length ? <View style={styles.recentSection}>
+        <View style={styles.recentHeading}>
+          <View><Text style={styles.recentTitle}>최근 탔던 길</Text><Text style={styles.recentCaption}>한 번 더 가는 길이면 바로 찾아보세요.</Text></View>
+          <Text style={styles.recentCount}>{recent.data.length}개</Text>
+        </View>
+        <View style={styles.recentList}>{recent.data.map((route) => <View key={route.room_id} style={styles.recentRow}>
+          <Pressable accessibilityRole="button" style={styles.recentRoute} onPress={() =>
+            router.push({ pathname: '/room/new', params: { sourceRoom: route.room_id } })}>
+            <Text numberOfLines={1} style={styles.recentRouteText}><Text style={styles.recentFrom}>{route.departure}</Text><Text style={styles.recentArrow}>  →  </Text><Text style={styles.recentTo}>{route.destination}</Text></Text>
+            <Text style={styles.recentDate}>{shortDate(route.boarded_at)}</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={`${route.departure}에서 ${route.destination}까지 모집 중인 방 찾기`}
+            style={styles.recentSearch} onPress={() =>
+              router.push({ pathname: '/(tabs)/rooms', params: { from: route.departure, to: route.destination } })}>
+            <Text style={styles.recentSearchText}>같은 길 찾기 <Text style={styles.recentSearchArrow}>↗</Text></Text>
+          </Pressable>
+        </View>)}</View>
+      </View> : null}
+      {recent.error ? <View style={styles.recentRetry}>
+        <Text style={styles.helper}>{recent.error}</Text>
+        <AppButton label="최근 경로 다시 불러오기" variant="ghost" onPress={recent.reload} />
+      </View> : null}
+    </Reveal>
+    <Reveal delay={80} style={[styles.overview, desktop && { flexDirection: 'row' }]}>
+      <View style={styles.joined}><Header title="참여 중인 방" />{joined ? <RoomCard room={joined} onPress={() => router.push({ pathname: '/room/[id]', params: { id: joined.id } })} /> : <Card><Text style={styles.helper}>참여 중인 방이 없어요.</Text></Card>}</View>
+      <Card style={styles.wallet}><Text style={styles.smallTitle}>{mode === 'supabase' ? '사용 가능 TEST 크레딧' : '내 포인트'}</Text><Text style={styles.walletAmount}>{money(balance)}<Text style={styles.unit}> P</Text></Text><AppButton label="지갑 보기" variant="ghost" onPress={() => router.push('/(tabs)/wallet')} /></Card>
+    </Reveal>
+    <Reveal delay={150} style={styles.section}><Header title="지금 모집 중인 방" action={rooms.length ? '방 만들기' : undefined} onAction={() => router.push('/room/new')} />
       {rooms.length ? <View style={[styles.roomGrid, desktop && styles.roomGridDesktop]}>{rooms.map(room => <View key={room.id} style={styles.roomCell}><RoomCard room={room} onPress={() => router.push({ pathname: '/room/[id]', params: { id: room.id } })} /></View>)}</View>
-        : <EmptyState title="첫 번째 동승을 시작해 볼까요?" message="같은 방향으로 갈 사람을 기다리는 방을 만들어 보세요." action="방 만들기" onAction={() => router.push('/room/new')} />}
-    </View>
-    <View style={[styles.overview, desktop && { flexDirection: 'row' }]}>
-      <Card style={styles.wallet}><Text style={styles.smallTitle}>{mode === 'supabase' ? '사용 가능 TEST 크레딧' : '내 포인트'}</Text><Text style={styles.walletAmount}>{money(balance)}<Text style={styles.unit}> P</Text></Text><Text style={styles.helper}>함께 타는 이동을 준비해요.</Text><AppButton label="내 지갑 보기  ↗" variant="ghost" onPress={() => router.push('/(tabs)/wallet')} /></Card>
-      <View style={styles.joined}><Header title="참여 중인 방" />{joined ? <RoomCard room={joined} onPress={() => router.push({ pathname: '/room/[id]', params: { id: joined.id } })} /> : <Card><Text style={styles.helper}>아직 참여 중인 방이 없어요. 마음에 드는 방을 찾아보세요.</Text></Card>}</View>
-    </View>
-    <Card style={styles.banner}><View style={styles.bannerCopy}><Text style={styles.bannerTitle}>처음이신가요?</Text><Text style={styles.helper}>방을 찾고, 함께 준비하고, 이동 후 요금을 나눠요.</Text></View><AppButton label="내 이용 내역  ›" variant="secondary" onPress={() => router.push('/(tabs)/my')} /></Card>
-    {latest.length ? <View style={styles.section}><Header title="최근 정산" />{latest.map(item => <Card key={item.id} style={styles.history}><View><Text style={styles.smallTitle}>함께 탄 택시 · 정산 완료</Text><Text style={styles.helper}>{shortDate(item.createdAt)}</Text></View><AppButton label={`${money(item.share)}P  ↗`} variant="ghost" onPress={() => router.push({ pathname: '/history/[id]', params: { id: item.id } })} /></Card>)}</View> : null}
+        : <EmptyState title="모집 중인 방이 없어요" message="출발지와 시간을 정해 새 방을 만들 수 있어요." action="방 만들기" onAction={() => router.push('/room/new')} />}
+    </Reveal>
     {syncError ? <ErrorNotice message={syncError} /> : null}
   </Page>;
 }
 const styles = StyleSheet.create({
-  hero: { paddingVertical: 22, gap: 16 }, heroDesktop: { flexDirection: 'row', alignItems: 'center', paddingTop: 35, paddingBottom: 50 },
-  heroCopy: { minWidth: 0 }, welcome: { color: colors.muted, fontSize: 13, marginBottom: 22 },
-  heroTitle: { color: colors.ink, fontSize: 42, lineHeight: 56, fontWeight: '900', letterSpacing: -2.8 }, heroTitleDesktop: { fontSize: 67, lineHeight: 81, letterSpacing: -4 },
-  dot: { color: colors.lime }, heroDescription: { color: colors.ink, fontSize: 18, lineHeight: 30, marginTop: 20 },
-  heroActions: { flexDirection: 'row', maxWidth: 385, gap: 12, marginTop: 30 }, heroArt: { width: '100%', minWidth: 0 },
-  search: { gap: 20, padding: 25, marginTop: 5, borderWidth: 0 }, searchDesktop: { flexDirection: 'row', alignItems: 'center' },
-  searchWithRoutes: { alignItems: 'flex-start' },
-  searchField: { flex: 1, gap: 10 }, searchLabel: { fontSize: 13, fontWeight: '800', color: colors.ink }, searchInput: { fontSize: 13, color: colors.ink, paddingVertical: 5, minHeight: 32 },
-  recent: { gap: 6 }, recentRow: { flexDirection: 'row', alignItems: 'center', borderRadius: 12, backgroundColor: colors.greenPale },
-  recentRoute: { flex: 1, paddingVertical: 7, paddingLeft: 10 }, recentSearch: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 9 },
-  recentSearchText: { color: colors.green, fontSize: 11, fontWeight: '800' },
+  intro: { gap: 4 }, hero: { paddingVertical: 14, gap: 12 }, heroDesktop: { flexDirection: 'row', alignItems: 'center', paddingTop: 24, paddingBottom: 28 },
+  heroCopy: { minWidth: 0 }, welcome: { color: colors.green, fontSize: 12, fontWeight: '800', letterSpacing: 1.1, marginBottom: 10 },
+  heroTitle: { color: colors.ink, fontSize: 34, lineHeight: 43, fontWeight: '900', letterSpacing: -1.7 }, heroTitleDesktop: { fontSize: 49, lineHeight: 59, letterSpacing: -2.6 },
+  dot: { color: colors.routeEnd }, heroDescription: { color: colors.muted, fontSize: 14, lineHeight: 22, marginTop: 10 },
+  heroArt: { width: '100%', maxWidth: 420, minWidth: 0, alignSelf: 'center', backgroundColor: '#E8ECE5', borderRadius: 16, paddingHorizontal: 18, paddingVertical: 13, gap: 5, borderBottomWidth: 3, borderBottomColor: colors.routeEnd },
+  heroMascot: { width: '100%', height: 126 },
+  routeCaption: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 4 },
+  routeEndpoint: { color: colors.greenDark, fontSize: 11, fontWeight: '800' },
+  routeTrail: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 10 },
+  routeDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.green },
+  search: { gap: 14, padding: 18, marginTop: 4 }, searchDesktop: { flexDirection: 'row', alignItems: 'center', gap: 15 },
+  searchField: { flex: 1, minWidth: 0, gap: 5 }, fieldLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 7 }, routePin: { width: 8, height: 8, borderRadius: 4 }, routePinStart: { backgroundColor: colors.routeStart }, routePinEnd: { backgroundColor: colors.routeEnd },
+  searchDividerVertical: { width: 1, height: 38, backgroundColor: colors.border }, searchDividerHorizontal: { height: 1, backgroundColor: colors.border },
+  searchLabel: { fontSize: 12, fontWeight: '800', color: colors.ink }, searchInput: { fontSize: 14, color: colors.ink, paddingVertical: 5, minHeight: 32 },
+  recentSection: { gap: 8, paddingTop: 8 }, recentHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 },
+  recentTitle: { color: colors.ink, fontSize: 15, fontWeight: '800', letterSpacing: -0.4 }, recentCaption: { color: colors.muted, fontSize: 11, marginTop: 3 }, recentCount: { color: colors.muted, fontSize: 11, fontWeight: '700' },
+  recentList: { borderTopWidth: 1, borderTopColor: colors.border }, recentRow: { minHeight: 60, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: colors.border },
+  recentRoute: { flex: 1, minWidth: 0, paddingVertical: 9, paddingRight: 8 }, recentRouteText: { fontSize: 13, fontWeight: '700' }, recentFrom: { color: colors.routeStart }, recentArrow: { color: colors.muted }, recentTo: { color: colors.routeEnd }, recentDate: { color: colors.muted, fontSize: 10, marginTop: 4 },
+  recentSearch: { minHeight: 42, justifyContent: 'center', paddingHorizontal: 8 },
+  recentSearchText: { color: colors.greenDark, fontSize: 11, fontWeight: '800' }, recentSearchArrow: { color: colors.routeEnd },
   recentRetry: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
-  capacity: { gap: 14, paddingRight: 12 }, searchHint: { color: colors.muted, fontSize: 12 },
-  section: { gap: 18, marginTop: 27 }, roomGrid: { gap: 16 }, roomGridDesktop: { flexDirection: 'row' }, roomCell: { flex: 1, minWidth: 0 },
-  overview: { gap: 22, marginTop: 22 }, wallet: { flex: 1, backgroundColor: colors.greenPale, gap: 14 }, joined: { flex: 1.6, gap: 12 },
-  smallTitle: { fontSize: 14, color: colors.ink, fontWeight: '800' }, walletAmount: { color: colors.ink, fontSize: 36, fontWeight: '900' }, unit: { fontSize: 20 },
-  helper: { fontSize: 12, color: colors.muted, lineHeight: 21 }, banner: { backgroundColor: '#EDEBE2', flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 20, marginTop: 18 },
-  bannerCopy: { flex: 1, minWidth: 170, gap: 8 }, bannerTitle: { fontSize: 21, fontWeight: '800', color: colors.ink }, history: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  capacity: { gap: 10, paddingRight: 12 }, searchHint: { color: colors.muted, fontSize: 12 },
+  section: { gap: 16, marginTop: 22 }, roomGrid: { gap: 14 }, roomGridDesktop: { flexDirection: 'row' }, roomCell: { flex: 1, minWidth: 0 },
+  overview: { gap: 16, marginTop: 18 }, wallet: { flex: 1, backgroundColor: colors.greenPale, gap: 11 }, joined: { flex: 1.6, gap: 10 },
+  smallTitle: { fontSize: 14, color: colors.ink, fontWeight: '800' }, walletAmount: { color: colors.ink, fontSize: 32, fontWeight: '900' }, unit: { fontSize: 18 },
+  helper: { fontSize: 12, color: colors.muted, lineHeight: 21 },
 });

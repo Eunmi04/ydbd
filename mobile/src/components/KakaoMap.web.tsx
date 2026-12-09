@@ -291,10 +291,10 @@ export default function KakaoMap({
   return (
     <View style={styles.container}>
       <View ref={mapElement as any} style={styles.map} collapsable={false} />
-      <Text style={styles.message}>
-        {ready ? '📍 ' : 'ℹ️ '}
-        {ready ? message : '카카오맵을 불러오는 중...'}
-      </Text>
+      <View style={styles.messageRow}>
+        <View style={[styles.messageDot, ready ? styles.messageDotReady : styles.messageDotLoading]} />
+        <Text style={styles.message}>{ready ? message : '카카오맵을 불러오는 중...'}</Text>
+      </View>
     </View>
   )
 }
@@ -302,5 +302,9 @@ export default function KakaoMap({
 const styles = StyleSheet.create({
   container: { width: '100%', gap: 8 },
   map: { width: '100%', height: 280, borderRadius: 16, overflow: 'hidden' },
-  message: { color: '#52705A', fontSize: 12, lineHeight: 18 },
+  messageRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  messageDot: { width: 7, height: 7, borderRadius: 4 },
+  messageDotReady: { backgroundColor: '#39766F' },
+  messageDotLoading: { backgroundColor: '#A7AAA1' },
+  message: { flex: 1, color: '#52705A', fontSize: 12, lineHeight: 18 },
 })

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { router } from 'expo-router'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 
-import { AppButton, ErrorNotice, Page, TextField } from '../components/ui'
+import { AppButton, ErrorNotice, TextField } from '../components/ui'
+import { AuthLayout } from '../components/AuthLayout'
 
 import { useApp } from '../state/AppContext'
 
@@ -231,10 +232,10 @@ export default function Signup() {
   }
 
   return (
-    <Page
-      eyebrow="JOIN US"
-      title="함께할 준비가 됐나요?"
-      subtitle="몇 가지만 입력하면 바로 시작할 수 있어요."
+    <AuthLayout
+      title="회원가입"
+      subtitle="이메일 인증 후 닉네임과 비밀번호를 입력해 주세요."
+      compact
       footer={
         <>
           <AppButton
@@ -336,7 +337,7 @@ export default function Signup() {
         label="닉네임"
         value={nickname}
         onChangeText={setNickname}
-        placeholder="어떻게 불러드릴까요?"
+        placeholder="닉네임 입력"
       />
 
       <TextField
@@ -385,9 +386,12 @@ export default function Signup() {
                 selected: gender === item,
               }}
               onPress={() => setGender(item)}
+              style={styles.genderChoice}
             >
+              <View style={[styles.radioOuter, gender === item && styles.radioOuterSelected]}>
+                {gender === item ? <View style={styles.radioInner} /> : null}
+              </View>
               <Text style={styles.choice}>
-                {gender === item ? '🔘' : '◯'}{' '}
                 {item === 'FEMALE'
                   ? '여성'
                   : item === 'MALE'
@@ -404,6 +408,9 @@ export default function Signup() {
         <Text style={styles.heading}>약관 동의</Text>
 
         <Pressable
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: consents.every(Boolean) }}
+          style={styles.consentAll}
           onPress={() =>
             setConsents(
               consents.every(Boolean)
@@ -412,9 +419,10 @@ export default function Signup() {
             )
           }
         >
-          <Text style={styles.heading}>
-            {consents.every(Boolean) ? '☑' : '□'} 전체 동의
-          </Text>
+          <View style={[styles.checkbox, consents.every(Boolean) && styles.checkboxSelected]}>
+            {consents.every(Boolean) ? <Text style={styles.checkboxMark}>✓</Text> : null}
+          </View>
+          <Text style={styles.heading}>전체 동의</Text>
         </Pressable>
 
         {[
@@ -429,15 +437,17 @@ export default function Signup() {
             accessibilityState={{
               checked: consents[index],
             }}
+            style={styles.consentRow}
             onPress={() =>
               setConsents((old) =>
                 old.map((value, i) => (i === index ? !value : value)),
               )
             }
           >
-            <Text style={styles.choice}>
-              {consents[index] ? '☑' : '□'} {label}
-            </Text>
+            <View style={[styles.checkbox, consents[index] && styles.checkboxSelected]}>
+              {consents[index] ? <Text style={styles.checkboxMark}>✓</Text> : null}
+            </View>
+            <Text style={styles.choice}>{label}</Text>
           </Pressable>
         ))}
       </View>
@@ -445,7 +455,7 @@ export default function Signup() {
       {!configured && <ErrorNotice message={authSetupMessage} />}
 
       {error ? <ErrorNotice message={error} /> : null}
-    </Page>
+    </AuthLayout>
   )
 }
 
@@ -466,6 +476,65 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 12,
+  },
+  genderChoice: {
+    minHeight: 40,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingRight: 5,
+  },
+  radioOuter: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 1.5,
+    borderColor: '#90958A',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  radioOuterSelected: {
+    borderColor: colors.greenDark,
+  },
+  radioInner: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.greenDark,
+  },
+  consentAll: {
+    minHeight: 42,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+    paddingBottom: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  consentRow: {
+    minHeight: 40,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+  },
+  checkbox: {
+    width: 18,
+    height: 18,
+    borderRadius: 4,
+    borderWidth: 1.5,
+    borderColor: '#90958A',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkboxSelected: {
+    borderColor: colors.greenDark,
+    backgroundColor: colors.greenDark,
+  },
+  checkboxMark: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    lineHeight: 14,
+    fontWeight: '800',
   },
   choice: {
     color: colors.ink,

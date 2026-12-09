@@ -46,7 +46,7 @@ export default function HistoryDetailScreen() {
 
   if (!history && !record) {
     return (
-      <Page back eyebrow="TRIP HISTORY" title="이용 내역 상세">
+      <Page back eyebrow="이용 내역" title="이용 내역 상세">
         <EmptyState
           title="이용 내역을 찾을 수 없어요"
           message="정산이 완료된 이용 내역인지 확인해 주세요."
@@ -60,9 +60,9 @@ export default function HistoryDetailScreen() {
   return (
     <Page
       back
-      eyebrow="TRIP HISTORY"
+      eyebrow="이용 내역"
       title="이용 내역 상세"
-      subtitle="함께한 택시 이용 및 정산 정보를 확인해요."
+      subtitle="실제 요금과 내 TEST 크레딧 분담액을 확인해요."
     >
       <Card style={styles.routeCard}>
         <Text style={styles.label}>이동 경로</Text>

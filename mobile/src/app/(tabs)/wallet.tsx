@@ -8,10 +8,10 @@ import type { Settlement } from '../../types'
 
 const options = [5000, 10000, 20000, 30000]
 const typeLabel = {
-  charge: '충전',
+  charge: '지급',
   deposit: '예치',
   use: '사용',
-  refund: '환불',
+  refund: '반환',
 }
 
 function MonthlyRideSummary({ settlements, userId }: { settlements: Settlement[]; userId?: string }) {
@@ -71,7 +71,7 @@ export default function Wallet() {
   const submit = () => {
     charge(amount)
     setShowCharge(false)
-    setMessage(`${money(amount)}P 충전이 완료됐어요.`)
+    setMessage(`${money(amount)}P를 시연용 잔액에 추가했어요.`)
   }
   const transactions = data.transactions.filter(
     (item) => item.userId === user?.id,
@@ -79,9 +79,9 @@ export default function Wallet() {
   if (mode === 'supabase')
     return (
       <Page
-        eyebrow="MY WALLET"
-        title="예치금"
-        subtitle="실제 돈이 아닌 시연용 TEST 크레딧입니다."
+        eyebrow="지갑"
+        title="TEST 크레딧"
+        subtitle="시연용 크레딧 잔액과 거래 내역을 확인할 수 있어요."
       >
         <Card style={styles.balance}>
           <Text style={styles.balanceLabel}>사용 가능</Text>
@@ -93,9 +93,9 @@ export default function Wallet() {
             예치 중 {money(heldCredit)}P · 총 {money(balance + heldCredit)}P
           </Text>
           <Text style={styles.balanceHelp}>
-            TEST 크레딧은 개발용 seed로만 지급합니다. 실제 충전·환급은 없습니다.
+            TEST 크레딧은 시연용이며 실제 충전·환급은 지원하지 않아요.
           </Text>
-          <Text style={styles.balanceHelp}>포인트 환급은 방 취소 또는 정산 결과에 따른 미사용 예치 잔액을 원장으로 반환하는 기준이며 현금 환급은 지원하지 않습니다.</Text>
+          <Text style={styles.balanceHelp}>방 취소나 정산 뒤 남은 예치 크레딧은 지갑으로 돌아와요. 현금으로 환급할 수는 없어요.</Text>
         </Card>
         <MonthlyRideSummary settlements={data.settlements} userId={user?.id} />
         {message ? (
@@ -103,7 +103,7 @@ export default function Wallet() {
             <Text style={styles.successText}>{message}</Text>
           </Card>
         ) : null}
-        <Header title="최근 원장 거래" />
+        <Header title="최근 거래 내역" />
         <Card style={{ paddingVertical: 4 }}>
           {transactions.length ? (
             transactions.map((item, index) => (
@@ -142,16 +142,16 @@ export default function Wallet() {
               </View>
             ))
           ) : (
-            <Text style={styles.chargeSub}>아직 원장 거래가 없습니다.</Text>
+            <Text style={styles.chargeSub}>아직 거래 내역이 없어요.</Text>
           )}
         </Card>
       </Page>
     )
   return (
     <Page
-      eyebrow="MY WALLET"
-      title="포인트 지갑"
-      subtitle="동승에 필요한 포인트를 관리해요."
+      eyebrow="지갑"
+      title="시연용 포인트"
+      subtitle="잔액과 거래 내역을 확인할 수 있어요."
     >
       <Card style={styles.balance}>
         <Text style={styles.balanceLabel}>사용 가능한 포인트</Text>
@@ -160,11 +160,11 @@ export default function Wallet() {
           <Text style={styles.balanceUnit}> P</Text>
         </Text>
         <Text style={styles.balanceHelp}>
-          참여할 때 예치하고 남은 금액은 돌려받아요.
+          준비 확인 때 예치하고, 취소나 정산 뒤 남은 포인트는 돌아와요.
         </Text>
-        <Text style={styles.balanceHelp}>환급 기준: 방 취소 또는 정산 후 미사용 예치 포인트를 돌려드리며 현금 환급은 제공하지 않습니다.</Text>
+        <Text style={styles.balanceHelp}>방 취소나 정산 뒤 남은 포인트는 지갑으로 돌아와요. 현금 환급은 지원하지 않아요.</Text>
         <AppButton
-          label="＋ 포인트 충전하기"
+          label="＋ 시연용 포인트 받기"
           onPress={() => setShowCharge(!showCharge)}
           variant="orange"
           style={{ marginTop: 20 }}
@@ -178,7 +178,7 @@ export default function Wallet() {
       ) : null}
       {showCharge ? (
         <Card>
-          <Text style={styles.chargeTitle}>충전할 포인트 선택</Text>
+          <Text style={styles.chargeTitle}>받을 포인트 선택</Text>
           <Text style={styles.chargeSub}>
             시연용 포인트로 실제 결제는 진행되지 않아요.
           </Text>
@@ -204,7 +204,7 @@ export default function Wallet() {
               </Pressable>
             ))}
           </View>
-          <AppButton label={`${money(amount)}P 충전하기`} onPress={submit} />
+          <AppButton label={`${money(amount)}P 받기`} onPress={submit} />
         </Card>
       ) : null}
       <Header title="최근 거래 내역" />
