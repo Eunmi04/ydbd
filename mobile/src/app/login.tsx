@@ -1,12 +1,11 @@
 import { useRef, useState } from 'react'
 import { router } from 'expo-router'
-import { StyleSheet, Text, View } from 'react-native'
-import { AppButton, Card, ErrorNotice, Page, TextField } from '../components/ui'
+import { Text } from 'react-native'
+import { AppButton, ErrorNotice, TextField } from '../components/ui'
+import { AuthLayout } from '../components/AuthLayout'
 import { useApp } from '../state/AppContext'
 import { testAccount } from '../services/mockService'
-import { colors } from '../theme'
 import { authErrorMessage, authSetupMessage } from '../services/authService'
-import { TaxiDoodle } from '../components/TaxiDoodle'
 
 export default function Login() {
   const { login, mode, mockAuthEnabled } = useApp()
@@ -33,10 +32,10 @@ export default function Login() {
     }
   }
   return (
-    <Page
-      eyebrow="WELCOME"
-      title={'같은 방향이면,\n같이 타요'}
-      subtitle="동승부터 포인트 정산까지 한 번에."
+    <AuthLayout
+      title="로그인"
+      subtitle="이메일과 비밀번호로 계정에 접속해요."
+      disclaimer="TEST 크레딧은 시연용이에요. 실제 택시비는 기사님께 직접 결제해요."
       footer={
         <>
           <AppButton
@@ -53,16 +52,6 @@ export default function Login() {
         </>
       }
     >
-      <Card style={styles.intro}>
-        <Text style={styles.introIcon}>↗</Text>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.introTitle}>가볍게 함께 가는 길</Text>
-          <Text style={styles.introText}>
-            방을 찾고, 예치하고, 정산까지 깔끔하게.
-          </Text>
-        </View>
-      </Card>
-      <TaxiDoodle compact />
       <TextField
         label="이메일"
         value={email}
@@ -79,38 +68,9 @@ export default function Login() {
       />
       {error ? <ErrorNotice message={error} /> : null}
       {!configured ? <ErrorNotice message={authSetupMessage} /> : null}
-      <Text style={styles.demo}>
-        {demo
-          ? `로컬 시연 계정  ${testAccount.email} / ${testAccount.password}`
-          : configured
-            ? '어플을 이용하시려면 로그인을 해주세요.'
-            : '실제 계정 로그인을 위한 설정을 기다리고 있습니다.'}
-      </Text>
-    </Page>
+      {demo ? <Text style={{ color: '#74776F', fontSize: 12, textAlign: 'center' }}>
+        시연 계정 {testAccount.email} · 비밀번호 {testAccount.password}
+      </Text> : null}
+    </AuthLayout>
   )
 }
-
-const styles = StyleSheet.create({
-  intro: {
-    backgroundColor: colors.greenPale,
-    borderColor: colors.greenPale,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    marginBottom: 4,
-  },
-  introIcon: { color: colors.green, fontSize: 30, fontWeight: '800' },
-  introTitle: { color: colors.greenDark, fontSize: 16, fontWeight: '800' },
-  introText: {
-    color: colors.greenDark,
-    fontSize: 12,
-    marginTop: 5,
-    lineHeight: 18,
-  },
-  demo: {
-    color: colors.muted,
-    fontSize: 12,
-    textAlign: 'center',
-    marginTop: 8,
-  },
-})

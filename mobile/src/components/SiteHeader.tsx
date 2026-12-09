@@ -6,6 +6,7 @@ import { colors } from '../theme'
 export function SiteHeader({ desktop }: { desktop: boolean }) {
   const { isAuthenticated, user } = useApp()
   const pathname = usePathname()
+  const showAccountLink = pathname !== '/login' && pathname !== '/signup'
 
   const nav = [
     {
@@ -14,7 +15,7 @@ export function SiteHeader({ desktop }: { desktop: boolean }) {
       active: pathname === '/about',
     },
     {
-      label: '동승 찾기',
+      label: '방 찾기',
       path: '/(tabs)/rooms' as const,
       active: pathname === '/rooms',
     },
@@ -58,7 +59,7 @@ export function SiteHeader({ desktop }: { desktop: boolean }) {
                       : '/login',
                 )
               }
-              style={styles.link}
+              style={({ pressed }) => [styles.link, item.active && styles.linkActive, pressed && styles.navPressed]}
             >
               <Text style={[styles.linkText, item.active && styles.active]}>
                 {item.label}
@@ -67,23 +68,25 @@ export function SiteHeader({ desktop }: { desktop: boolean }) {
           ))}
         </View>
       ) : null}
-      <Pressable
-        accessibilityRole="link"
-        onPress={() => router.push(isAuthenticated ? '/(tabs)/my' : '/login')}
-        style={[styles.account, !isAuthenticated && styles.login]}
-      >
-        {isAuthenticated ? (
-          <View style={styles.face}>
-            <Text style={styles.faceText}>☺</Text>
-          </View>
-        ) : null}
-        <Text style={styles.accountText}>
-          {isAuthenticated
-            ? `${user?.nickname ?? '나'}의 마이페이지`
-            : '로그인'}
-          {desktop && isAuthenticated ? '  ↗' : ''}
-        </Text>
-      </Pressable>
+      {showAccountLink ? (
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => router.push(isAuthenticated ? '/(tabs)/my' : '/login')}
+          style={[styles.account, !isAuthenticated && styles.login]}
+        >
+          {isAuthenticated ? (
+            <View style={styles.face}>
+              <Text style={styles.faceText}>{user?.nickname?.slice(0, 1) ?? '나'}</Text>
+            </View>
+          ) : null}
+          <Text style={styles.accountText}>
+            {isAuthenticated
+              ? `${user?.nickname ?? '나'}의 마이페이지`
+              : '로그인'}
+            {desktop && isAuthenticated ? '  ↗' : ''}
+          </Text>
+        </Pressable>
+      ) : null}
     </View>
   )
 }
@@ -116,10 +119,12 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '-4deg' }],
   },
   dot: { color: colors.lime, fontSize: 38 },
-  links: { flexDirection: 'row', gap: 30 },
-  link: { paddingVertical: 14 },
+  links: { flexDirection: 'row', gap: 8 },
+  link: { paddingVertical: 11, paddingHorizontal: 14, borderRadius: 9 },
+  linkActive: { backgroundColor: colors.greenPale },
+  navPressed: { opacity: 0.92, transform: [{ scale: 0.99 }] },
   linkText: { color: colors.ink, fontSize: 14, fontWeight: '600' },
-  active: { color: colors.green, textDecorationLine: 'underline' },
+  active: { color: colors.greenDark },
   account: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -129,7 +134,7 @@ const styles = StyleSheet.create({
   },
   login: {
     borderWidth: 1,
-    borderColor: colors.ink,
+    borderColor: colors.border,
     borderRadius: 9,
     paddingHorizontal: 25,
   },
@@ -137,10 +142,10 @@ const styles = StyleSheet.create({
   face: {
     width: 32,
     height: 32,
-    backgroundColor: '#EDE7DA',
+    backgroundColor: colors.greenPale,
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  faceText: { color: colors.ink, fontSize: 26 },
+  faceText: { color: colors.greenDark, fontSize: 13, fontWeight: '800' },
 })

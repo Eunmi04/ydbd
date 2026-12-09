@@ -26,7 +26,7 @@ export default function Boarding() {
     } catch (cause) { setError(cause instanceof Error ? cause.message : '탑승 확인에 실패했습니다.'); }
     finally { setBusy(false); }
   };
-  return <Page back eyebrow="ON THE WAY" title="탑승을 확인해 주세요" subtitle="함께 탔다면 탑승 완료를 눌러주세요." footer={<>
+  return <Page back eyebrow="탑승 확인" title="탑승을 확인해 주세요" subtitle="택시에 탔다면 탑승 완료를 눌러주세요." footer={<>
     <AppButton label={me?.boarded || me?.boardedStatus === 'NO_SHOW' ? '정산 화면으로' : '탑승 완료'} onPress={() => void next()} disabled={busy} />
     {mode === 'supabase' && me?.boardedStatus === 'UNKNOWN' ? <AppButton label="미탑승 신고 (예치금 반환 대상)" variant="ghost" onPress={() => void next(true)} disabled={busy} /> : null}
   </>}>
