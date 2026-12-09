@@ -60,13 +60,16 @@ export async function saveMyProfile(
 }
 
 export function verificationLabel(profile: Profile | null) {
-  if (profile?.demo_verification) {
+  if (
+    profile?.verification_status === 'VERIFIED' &&
+    profile?.demo_verification === true
+  ) {
     return '시연용 인증 상태 (실제 본인 인증 아님)'
   }
 
   if (
-    profile?.email_verified === true &&
-    profile?.verification_status === 'VERIFIED'
+    profile?.verification_status === 'VERIFIED' &&
+    profile?.email_verified === true
   ) {
     return '이메일 인증 완료'
   }
@@ -75,5 +78,5 @@ export function verificationLabel(profile: Profile | null) {
     return '이메일 인증 확인 중'
   }
 
-  return '이메일 인증 미완료'
+  return '본인 인증 미완료'
 }
