@@ -7,7 +7,7 @@ alter table public.profiles add column if not exists locked_until timestamptz;
 alter table public.rooms add column if not exists gender_restriction text not null default 'NONE'
   check (gender_restriction in ('NONE', 'FEMALE', 'MALE'));
 
-update public.profiles p set email_verified = (u.email_confirmed_at is not null),
+update public.profiles p set email_verified = false,
   gender = case when u.raw_user_meta_data ->> 'gender' in ('FEMALE','MALE')
     then u.raw_user_meta_data ->> 'gender' else p.gender end
 from auth.users u where u.id = p.id;
@@ -205,13 +205,23 @@ begin
   if old.encrypted_password is distinct from new.encrypted_password then
     insert into public.audit_logs(user_id,action,success) values(new.id,'PASSWORD_CHANGED',true);
   end if;
-  if old.email_confirmed_at is distinct from new.email_confirmed_at then
-    update public.profiles set email_verified=(new.email_confirmed_at is not null) where id=new.id;
-  end if;
+  if old.email is distinct from new.email
+    or new.email_confirmed_at is null then
+  update public.profiles
+  set
+    email_verified = false,
+    demo_verification = false,
+    verification_status = case
+      when verification_status = 'VERIFIED'
+      then 'UNVERIFIED'
+      else verification_status
+    end
+  where id = new.id;
+end if;
   return new;
 end $$;
 drop trigger if exists auth_user_security_audit on auth.users;
-create trigger auth_user_security_audit after update of encrypted_password,email_confirmed_at on auth.users
+create trigger auth_user_security_audit after update of encrypted_password,email_confirmed_at,email on auth.users
 for each row execute function public.audit_auth_profile_change();
 
 revoke execute on function public.guard_room_member_gender() from public,anon,authenticated;
