@@ -33,10 +33,10 @@ function RoomResults({ initialQuery, route }: { initialQuery: string; route?: { 
     }
     return data.rooms.filter((room) => room.status !== 'settled' && room.dbStatus !== 'CANCELLED' && query.trim().toLowerCase().split(/\s+/).every(word => `${room.departure} ${room.destination}`.toLowerCase().includes(word)));
   }, [data.rooms, initialQuery, now, query, route]);
-  return <Page wide eyebrow="FIND YOUR RIDE" title="같이 갈 방을 찾아요" subtitle="최대 4명, 방장을 포함해 2명부터 함께 출발해요.">
+  return <Page wide eyebrow="RIDE MATCHING" title="같이 갈 방을 찾아요" subtitle="출발지와 도착지만 맞으면, 빈자리를 찾아 함께 갈 수 있어요.">
     <View style={styles.search}><Text style={styles.searchIcon}>⌕</Text><TextInput value={query} onChangeText={setQuery} placeholder="예: 삼송역, 화정역" placeholderTextColor="#9BA89C" style={styles.searchInput} returnKeyType="search" /></View>
     {syncError ? <ErrorNotice message={syncError} /> : null}
-    <Header title={`동승 방 ${filtered.length}개`} action="방 만들기" onAction={() => router.push('/room/new')} />
+    <Header title={`모집 중인 방 ${filtered.length}개`} action="새 방 만들기" onAction={() => router.push('/room/new')} />
     {filtered.length ? <View style={{ flexDirection: desktop ? 'row' : 'column', flexWrap: 'wrap', gap: 18 }}>{filtered.map((room) => <View key={room.id} style={desktop ? { width: '31.8%' } : { width: '100%' }}><RoomCard room={room} onPress={() => router.push({ pathname: '/room/[id]', params: { id: room.id } })} /></View>)}</View> : <EmptyState title="검색 결과가 없어요" message="다른 장소로 검색하거나 직접 방을 만들어 보세요." action="방 만들기" onAction={() => router.push('/room/new')} />}
     <AppButton label="＋  동승 방 만들기" variant="secondary" onPress={() => router.push('/room/new')} />
   </Page>;
