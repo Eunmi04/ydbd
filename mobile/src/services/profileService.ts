@@ -61,7 +61,7 @@ export async function saveMyProfile(
 
 export function verificationLabel(profile: Profile | null) {
   if (profile?.demo_verification) {
-    return '시연용 인증 상태'
+    return '시연용 인증 상태 (실제 본인 인증 아님)'
   }
 
   if (
