@@ -13,6 +13,7 @@ type KakaoMapProps = {
   destination: string
   departureCoordinates?: Coordinates
   destinationCoordinates?: Coordinates
+  onFareCalculated?: (fare: number | null) => void
 }
 
 export default function KakaoMap({
@@ -20,6 +21,7 @@ export default function KakaoMap({
   destination,
   departureCoordinates,
   destinationCoordinates,
+  onFareCalculated,
 }: KakaoMapProps) {
   const mapElement = useRef<HTMLDivElement | null>(null)
   const departureLat = departureCoordinates?.latitude
@@ -33,6 +35,7 @@ export default function KakaoMap({
     departureLng,
     destinationLat,
     destinationLng,
+    onFareCalculated,
   ])
   const [message, setMessage] = useState('')
   const [readyRoute, setReadyRoute] = useState<string>()
@@ -40,6 +43,9 @@ export default function KakaoMap({
 
   useEffect(() => {
     let cancelled = false
+    const controller = new AbortController()
+
+    onFareCalculated?.(null)
     let markers: any[] = []
     let polylines: any[] = []
 
@@ -175,6 +181,7 @@ export default function KakaoMap({
 
             const response = await fetch(
               `${apiUrl}/api/directions?${params.toString()}`,
+              { signal: controller.signal },
             )
             const data = await response.json()
 
@@ -210,6 +217,16 @@ export default function KakaoMap({
               )
             }
 
+            const taxiFare = data.routes?.[0]?.summary?.fare?.taxi
+
+            if (
+              typeof taxiFare !== 'number' ||
+              !Number.isSafeInteger(taxiFare) ||
+              taxiFare <= 0
+            ) {
+              throw new Error('예상 택시 요금을 확인하지 못했어요.')
+            }
+
             const polyline = new kakao.maps.Polyline({
               path,
               strokeWeight: 5,
@@ -224,14 +241,18 @@ export default function KakaoMap({
             path.forEach((point) => bounds.extend(point))
             map.setBounds(bounds)
 
-            setMessage('출발지부터 도착지까지 택시 경로를 표시했어요!')
+            map.setBounds(bounds)
+
+            onFareCalculated?.(taxiFare)
+
+            setMessage(`예상 택시 요금: ${taxiFare.toLocaleString('ko-KR')}원`)
           } catch (error) {
             if (cancelled) return
 
             setMessage(
-              error instanceof Error
+              error instanceof Error && error.message !== 'Failed to fetch'
                 ? error.message
-                : '자동차 경로를 불러오지 못했어요.',
+                : '경로 조회 서버에 연결 불가. 잠시 후 다시 시도해 주세요.',
             )
 
             map.setBounds(bounds)
@@ -253,6 +274,7 @@ export default function KakaoMap({
 
     return () => {
       cancelled = true
+      controller.abort()
       markers.forEach((marker) => marker.setMap(null))
       polylines.forEach((polyline) => polyline.setMap(null))
     }
