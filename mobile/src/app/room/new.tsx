@@ -87,6 +87,7 @@ function NewRoomForm({ route, candidates, withInvites }: {
   const { width } = useWindowDimensions();
   const desktop = Platform.OS === 'web' && width >= 850;
   const [fare, setFare] = useState('12000');
+  const [genderRestriction, setGenderRestriction] = useState<'NONE' | 'FEMALE' | 'MALE'>('NONE');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const submitting = useRef(false);
@@ -131,6 +132,7 @@ function NewRoomForm({ route, candidates, withInvites }: {
         destination,
         departureCoordinates,
         destinationCoordinates,
+        genderRestriction,
         departureAt: date.toISOString(),
         estimatedFare: numericFare,
       });
@@ -182,6 +184,7 @@ function NewRoomForm({ route, candidates, withInvites }: {
         <TextField label="도착지" value={destination} onChangeText={(value) => {
           setDestination(value); setDestinationCoordinates(undefined);
         }} placeholder="예: 중부대학교" />
+        <View style={styles.group}><Text style={styles.label}>성별 매칭</Text><Text style={styles.hint}>동성 매칭을 선택하면 동일 성별 사용자만 참여할 수 있어요.</Text><View style={styles.dayList}>{(['NONE', 'FEMALE', 'MALE'] as const).map((value) => <Pressable key={value} accessibilityRole="radio" accessibilityState={{ selected: genderRestriction === value }} onPress={() => setGenderRestriction(value)} style={[styles.chip, genderRestriction === value && styles.chipSelected]}><Text style={[styles.chipText, genderRestriction === value && styles.chipTextSelected]}>{value === 'NONE' ? '제한 없음' : value === 'FEMALE' ? '여성만' : '남성만'}</Text></Pressable>)}</View></View>
         <View style={styles.group}>
           <Text style={styles.label}>출발 날짜</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dayList}>
